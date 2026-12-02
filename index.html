@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-aJ2NeZzKOzLnFahWEL8Ir0wWnq7qzb4tsPfjK3V7rAo=' 'sha256-AcXf5YSeF9glicyfuvj/Du7zN1XZpMdn6x1BrUrvOsg=' 'sha256-wQ2sYP4QXJa9d1jqgeDOCt35XF78GsCl7qhAxA6kzVo=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ripresale.goatcounter.com; connect-src 'self' https://app.kit.com https://ripresale.goatcounter.com https://cloudflareinsights.com; form-action https://app.kit.com; base-uri 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-aJ2NeZzKOzLnFahWEL8Ir0wWnq7qzb4tsPfjK3V7rAo=' 'sha256-sQ+iMWktq4n20C+RYc+v+1AS1k+nC9+72ltXPPvEht8=' 'sha256-wQ2sYP4QXJa9d1jqgeDOCt35XF78GsCl7qhAxA6kzVo=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ripresale.goatcounter.com; connect-src 'self' https://app.kit.com https://ripresale.goatcounter.com https://cloudflareinsights.com; form-action https://app.kit.com; base-uri 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RIP LOGISTICS</title>
@@ -23,6 +23,7 @@
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/audio/whoosh.mp3" as="fetch" crossorigin>
+<link rel="preload" href="/audio/impact.mp3" as="fetch" crossorigin>
 <link rel="preload" href="/audio/door.mp3" as="fetch" crossorigin>
 <script>
 (function(){var r=document.documentElement,t=r.getAttribute('data-theme')==='dark'?'dark':'light';try{var s=localStorage.getItem('rl-theme');if(s==='dark'||s==='light')t=s;}catch(e){}r.setAttribute('data-theme',t);var c=' js';try{if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))c+=' intro';}catch(e){c+=' intro';}r.className+=c;})();
@@ -162,12 +163,12 @@ input:focus{outline:2px solid var(--fg);outline-offset:3px}
   soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
   var AC = window.AudioContext || window.webkitAudioContext;
   var ctx = null, master = null, musicGain = null, musicBuf = null, musicSrc = null, musicLoad = null, buffers = {}, musicStarted = false;
-  var HIT = 0.40, CLANK = 1.30;              // where the whoosh reaches full strength and the door locks, inside each file (s); the door starts sliding 1.08 s before its clank
+  var HIT = 0.028, CLANK = 1.30;             // where the slam hits and the door locks, inside each file (s); the door starts sliding 1.08 s before its clank
   function initAudio() {
     if (ctx || !AC) return;
     try { ctx = new AC(); } catch (e) { ctx = null; return; }
     master = ctx.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(ctx.destination);
-    ['whoosh', 'door'].forEach(function (n) {
+    ['whoosh', 'impact', 'door'].forEach(function (n) {
       fetch('audio/' + n + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (b) {
         return new Promise(function (res, rej) { ctx.decodeAudioData(b, res, rej); });
       }).then(function (buf) { buffers[n] = buf; }).catch(function () {});
@@ -306,7 +307,7 @@ input:focus{outline:2px solid var(--fg);outline-offset:3px}
     var lead = 0.06 + (ctx && ctx.outputLatency ? ctx.outputLatency : 0);
     if (!silent && ctx) {
       var a0 = ctx.currentTime + 0.06;
-      playAt('whoosh', a0 + T.impact - HIT);
+      playAt('impact', a0 + T.impact - HIT);        // the slam, as the logo lands
       playAt('door', a0 + T.lock - CLANK);
     }
     var ms = function (s) { return (s + lead) * 1000; };
@@ -316,7 +317,7 @@ input:focus{outline:2px solid var(--fg);outline-offset:3px}
     A(pan, [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0px)' }], { delay: ms(T.pan), duration: T.panDur * 1000, easing: 'cubic-bezier(.45,0,.2,1)' });
     // The fall, seen from a camera on the ceiling: the logo drops away from the lens onto the floor.
     // Its size on screen is (floor distance / its distance from the lens). It's thrown down, so it is already
-    // moving fast and speeds up: 99% of the drop is over in a flash and it lands as the whoosh reaches full strength (T.impact).
+    // moving fast and speeds up: 99% of the drop is over in a flash and it lands with the slam (T.impact).
     // Then it slows into place over the last 1% (SETTLE seconds).
     var FALL_START = 3.2, LAST = 1.012, SETTLE = 0.26, FAST = T.impact - T.fall, total = FAST + SETTLE, fallKeys = [];
     var rho = 1 / FALL_START, rhoEnd = 1 / LAST;
@@ -428,8 +429,12 @@ input:focus{outline:2px solid var(--fg);outline-offset:3px}
         var btn = $('rl-enter');
         btn.classList.add('inv');                   // the button flips to the reverse colours...
         setTimeout(function () { try { dust(btn); } catch (e) { btn.style.visibility = 'hidden'; } }, 90);   // ...then blows away as dust
-        var wait = 0, tick = function () {          // give the two effects up to 1.2 s to finish decoding
-          if ((buffers.whoosh && buffers.door) || wait > 1200) run(false); else { wait += 60; setTimeout(tick, 60); }
+        var blown = 0, blow = function () {         // the whoosh is the button's sound: once, as it blows away (skipped if it hasn't decoded within 0.3 s)
+          if (buffers.whoosh) playAt('whoosh', ctx.currentTime + 0.02); else if ((blown += 30) <= 300) setTimeout(blow, 30);
+        };
+        if (ctx) blow();
+        var wait = 0, tick = function () {          // give the slam and the door up to 1.2 s to finish decoding
+          if ((buffers.impact && buffers.door) || wait > 1200) run(false); else { wait += 60; setTimeout(tick, 60); }
         };
         Promise.all([ready, new Promise(function (r) { setTimeout(r, 380); })]).then(tick);   // the intro starts as the dust clears
       };
